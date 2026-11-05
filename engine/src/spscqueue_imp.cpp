@@ -1,0 +1,2 @@
+#define SPSCQUEUE_IMPLEMENTATION
+#include "SPSCQueue.h"
