@@ -1,25 +1,24 @@
 #include <iostream>
-#include <raylib.h>
 #include <array>
-#include "constants.h"
 #include <cstdio>
 #include <vector>
+
+#include <raylib.h>
+#include "constants.h"
 
 using std::vector;
 using std::printf;
 using namespace Constants;
 
-// INPUT DETECTION
-void readInput(const Vector2& pos, const Vector2& posPrevious, RenderTexture2D target, float stroke_size)
+// USER INPUT
+void drawStroke(const Vector2& pos1, const Vector2& pos2, 
+        RenderTexture2D target, float stroke_size, Color color = BLACK)
 {
-    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
-        {
-            BeginTextureMode(target);
-            DrawCircleV(posPrevious, stroke_size, BLACK);
-            DrawCircleV(pos, stroke_size, BLACK);
-            DrawLineEx(posPrevious, pos, 2.0f * stroke_size, BLACK);
-            EndTextureMode();
-        }
+    BeginTextureMode(target);
+    DrawCircleV(pos1, stroke_size, color);
+    DrawCircleV(pos2, stroke_size, color);
+    DrawLineEx(pos1, pos2, 2.0f * stroke_size, color);
+    EndTextureMode();
 }
 
 bool isPlayRequested()

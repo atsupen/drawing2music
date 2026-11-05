@@ -6,7 +6,8 @@
 
 using namespace Constants;
 
-void readInput(const Vector2& pos, const Vector2& posPrevious, RenderTexture2D target, float stroke_size);
+void drawStroke(const Vector2& pos1, const Vector2& pos2, 
+        RenderTexture2D target, float stroke_size, Color color = BLACK);
 bool isPlayRequested();
 vector<unsigned char> getCanvasPixelData(Texture2D& Canvas);
 vector<unsigned char> toBinaryArray(vector<unsigned char>& inputImage);

@@ -28,10 +28,11 @@ int main(void)
 
         ClearBackground(WHITE);
         DrawTextureRec(Canvas.texture, (Rectangle){ 0, 0, (float)Canvas.texture.width, (float)-Canvas.texture.height }, (Vector2) { 0, 0 }, WHITE);
-        readInput(GetMousePosition(), MousePosPrevious, Canvas, strokeSize);
-
-        DrawCircleLinesV(GetMousePosition(), strokeSize, BLACK);
         
+        DrawCircleLinesV(GetMousePosition(), strokeSize, BLACK);
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+            drawStroke(MousePosPrevious, GetMousePosition(), Canvas, strokeSize);
+
         MousePosPrevious = GetMousePosition();
 
         if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
