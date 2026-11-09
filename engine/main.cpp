@@ -5,6 +5,22 @@ using namespace Constants;
 
 int main(void)
 {
+    Synth mainSynth(WAVETYPE_SINE);
+
+    ma_device device;
+    ma_device_config device_config = ma_device_config_init(ma_device_type_playback);
+    device_config.playback.format   = ma_format_f32;
+    device_config.playback.channels = CHANNEL_COUNT;
+    device_config.sampleRate        = SAMPLE_RATE;
+    device_config.dataCallback      = data_callback;
+    device_config.pUserData         = &mainSynth;
+
+    if (ma_device_init(NULL, &device_config, &device) != MA_SUCCESS) 
+    {
+        printf("FAILED TO INITIALISE DEVICE!!!!!!");
+        exit(-1);
+    }
+    
     vector<unsigned char> currentCanvasPixels;
     float strokeSize = 5.0f;
     bool isAudioDeviceOn = false;
@@ -17,11 +33,12 @@ int main(void)
     BeginTextureMode(Canvas);
     ClearBackground(WHITE);
     EndTextureMode();
-
-    ma_device_config device_config = ma_device_config_init(ma_device_type_playback);
-    set_audio_device_config(device_config);
-    ma_device device = initAudioDevice(&device_config);
     
+    mainSynth.assignNote(67);
+    mainSynth.assignNote(71);
+
+    ma_device_start(&device);
+
     while(!WindowShouldClose())
     {   
         BeginDrawing();
@@ -31,23 +48,28 @@ int main(void)
         
         DrawCircleLinesV(GetMousePosition(), strokeSize, BLACK);
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        {
             drawStroke(MousePosPrevious, GetMousePosition(), Canvas, strokeSize);
-
-        MousePosPrevious = GetMousePosition();
+        }
 
         if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
         {
-            currentCanvasPixels = getCanvasPixelData(Canvas.texture);
+            // currentCanvasPixels = getCanvasPixelData(Canvas.texture);
             // auto yeah = toBinaryArray(currentCanvasPixels);
         }
 
-        if (isPlayRequested()) 
+        if (IsKeyPressed(KEY_SPACE)) 
         {
+            mainSynth.showInfo();
             if (!isAudioDeviceOn) ma_device_start(&device);
             else ma_device_stop(&device);
             isAudioDeviceOn = !isAudioDeviceOn;
         }
+        
+        strokeSize += GetMouseWheelMove();
+        strokeSize = Clamp(strokeSize, 2.0f, 50.0f);
 
+        MousePosPrevious = GetMousePosition();
         EndDrawing();
     }
     
