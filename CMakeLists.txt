@@ -30,13 +30,9 @@ add_library(synth STATIC engine/src/synth/voice.cpp)
 target_include_directories(synth PUBLIC engine/src/synth include)
 target_link_libraries(synth PUBLIC SPSCQueue adsr)
 
-add_library(note_manager STATIC engine/src/synth/note_manager.cpp)
-target_include_directories(note_manager PUBLIC engine/src/synth include)
-target_link_libraries(note_manager PUBLIC synth)
-
 add_library(audio_proc STATIC engine/src/audio_backend/audio.cpp)
 target_include_directories(audio_proc PUBLIC engine/src/audio_backend include)
-target_link_libraries(audio_proc PUBLIC miniaudio note_manager)
+target_link_libraries(audio_proc PUBLIC miniaudio synth)
 
 add_library(interface STATIC engine/src/ui/interface.cpp)
 target_include_directories(interface PUBLIC engine/src/ui include)

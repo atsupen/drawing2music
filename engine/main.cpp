@@ -1,8 +1,11 @@
+#include <iostream>
+
 #include <audio.h>
 #include <interface.h>
 #include <thread>
 
 using namespace Constants;
+using namespace std::chrono;
 
 int main(void)
 {
@@ -39,7 +42,7 @@ int main(void)
     // std::jthread(&Synth::assignNote, &mainSynth, 71, 100, 1, 1);
 
     ma_device_start(&device);
-    std::chrono::steady_clock::time_point ms_LastMouseDown, ms_LastMouseReleased;
+    auto ms_LastMouseDown = std::chrono::steady_clock::now();
     auto globalStart = std::chrono::steady_clock::now();
 
     while(!WindowShouldClose())
@@ -49,18 +52,22 @@ int main(void)
         ClearBackground(WHITE);
         DrawTextureRec(Canvas.texture, (Rectangle){ 0, 0, (float)Canvas.texture.width, (float)-Canvas.texture.height }, (Vector2) { 0, 0 }, WHITE);
         
-        DrawCircleLinesV(GetMousePosition(), strokeSize, BLACK);
-        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
-        {
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
             ms_LastMouseDown = std::chrono::steady_clock::now();
+
+        DrawCircleLinesV(GetMousePosition(), strokeSize, BLACK);
+        /*
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
             drawStroke(MousePosPrevious, GetMousePosition(), Canvas, strokeSize);
-        }
+        */
 
         if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
         {
-            int yPos = GetMouseY();
+            int yPos = WINDOW_HEIGHT - GetMouseY();
+            yPos = Clamp(yPos, 0, WINDOW_HEIGHT-1);
             unsigned char midiNumber = 128 * yPos / WINDOW_HEIGHT;
-            auto timeDiff = std::chrono::steady_clock::now() - ms_LastMouseDown;
+            auto timeDiff = duration_cast<milliseconds>(steady_clock::now() - ms_LastMouseDown);
+            // std::cout << timeDiff << std::endl;
             mainSynth.assignNote(midiNumber, 100, timeDiff.count());
             // currentCanvasPixels = getCanvasPixelData(Canvas.texture);
             // auto yeah = toBinaryArray(currentCanvasPixels);

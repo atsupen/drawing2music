@@ -84,8 +84,8 @@ class Synth
         midiState midiState;
         std::deque<Voice*> activeVoices;
         void showInfo() const;
-        Synth(Wavetype wavetype, uint16_t attack_ms=10, uint16_t decay_ms=500,
-              float sustain=1.0f, uint16_t release_ms=50);
+        Synth(Wavetype wavetype, uint16_t attack_ms=60, uint16_t decay_ms=1000,
+              double sustain=0.6f, uint16_t release_ms=250);
         float compute();
         Voice* find_free_voice();
         void assignNote(unsigned char midiNumber, unsigned char velocity, uint32_t timeDiff);

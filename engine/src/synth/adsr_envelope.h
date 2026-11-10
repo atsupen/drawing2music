@@ -51,13 +51,14 @@ struct noteADSRprofile
 
 struct envelopeController
 {
+    double releaseMultiplier { 1.0 };
     ADSR_env* synthEnvelope;
     uint32_t& voiceSamplesComputed;
     std::queue<int> phases;
     envelopePhase envPhase;
     
     envelopeController(ADSR_env* synthEnvelope, uint32_t& samplesComputed);
-    void update(NOTE_ADSR_CASE note_case);
+    void update(NOTE_ADSR_CASE note_case, uint32_t noteSampleCount);
     double process() const;
     void nextPhase();
 };

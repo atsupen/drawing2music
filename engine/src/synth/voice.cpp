@@ -12,8 +12,13 @@ Voice::Voice(Wavetype wavetype, midiState* synthMidiState, ADSR_env* synthADSR_e
     
     switch (wavetype)
     {
-        case WAVETYPE_SINE: trans_function = sine;
-        case WAVETYPE_TRIANGLE: trans_function = triangle;
+        case WAVETYPE_SINE: 
+            trans_function = sine;
+            break;
+        
+        case WAVETYPE_TRIANGLE:
+            trans_function = triangle;
+            break;
     }
 }
 
@@ -21,9 +26,12 @@ float Voice::compute()
 {
     if (samplesComputed > targetSamples)
     {
-       voiceEnvelopeController.nextPhase();
-       samplesComputed = 0;
-
+        if (envelopeSampleCounts.empty())
+            return 0.0f;
+        voiceEnvelopeController.nextPhase();
+        samplesComputed = 0;
+        targetSamples = envelopeSampleCounts.front();
+        envelopeSampleCounts.pop();
     }
     float sample = static_cast<float>(NORMALISING_FACTOR * voiceEnvelopeController.process() * trans_function(time_s));
     time_s += increment;
@@ -49,7 +57,7 @@ void Synth::showInfo() const
 }
 
 Synth::Synth(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms,
-              float sustain, uint16_t release_ms)
+              double sustain, uint16_t release_ms)
         : freeVoices(MAX_VOICES)
         , envelope{attack_ms, decay_ms, sustain, release_ms}
 {   
@@ -94,21 +102,21 @@ void Synth::assignNote(unsigned char midiNumber, unsigned char velocity,
 
     if (noteSampleCount < envelope.attackSamp) 
     {
-        target_voice->voiceEnvelopeController.update(SHORT);
-        target_voice->envelopeSampleCounts.push(noteSampleCount);
+        target_voice->voiceEnvelopeController.update(SHORT, noteSampleCount);
+        target_voice->targetSamples = noteSampleCount;
         target_voice->envelopeSampleCounts.push(envelope.releaseSamp);
     }
-    else if (noteSampleCount > envelope.attackSamp + envelope.decaySamp) 
+    else if (noteSampleCount < envelope.attackSamp + envelope.decaySamp)
     {
-        target_voice->voiceEnvelopeController.update(PARTIAL);
-        target_voice->envelopeSampleCounts.push(envelope.attackSamp);
+        target_voice->voiceEnvelopeController.update(PARTIAL, noteSampleCount);
+        target_voice->targetSamples = envelope.attackSamp;
         target_voice->envelopeSampleCounts.push(noteSampleCount - envelope.attackSamp);
         target_voice->envelopeSampleCounts.push(envelope.releaseSamp);
     }    
     else 
     {
-        target_voice->voiceEnvelopeController.update(FULL);
-        target_voice->envelopeSampleCounts.push(envelope.attackSamp);
+        target_voice->voiceEnvelopeController.update(FULL, noteSampleCount);
+        target_voice->targetSamples = envelope.attackSamp;
         target_voice->envelopeSampleCounts.push(envelope.decaySamp);
         target_voice->envelopeSampleCounts.push(noteSampleCount - envelope.attackSamp - envelope.decaySamp);
         target_voice->envelopeSampleCounts.push(envelope.releaseSamp);
