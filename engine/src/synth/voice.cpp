@@ -1,8 +1,14 @@
+#include <memory>
+#include <cstdio>
+#include <thread>
+
 #include "voice.h"
 
-Voice::Voice(Wavetype wavetype, midiState* synthMidiState)
+Voice::Voice(Wavetype wavetype, midiState* synthMidiState, ADSR_env* synthADSR_env)
+    : voiceEnvelopeController{synthADSR_env, samplesComputed}
 {
     this->synthMidiState = synthMidiState;
+    this->synthADSR_env = synthADSR_env;
     
     switch (wavetype)
     {
@@ -13,8 +19,15 @@ Voice::Voice(Wavetype wavetype, midiState* synthMidiState)
 
 float Voice::compute()
 {
-    float sample = (float)trans_function(time_s);
+    if (samplesComputed > targetSamples)
+    {
+       voiceEnvelopeController.nextPhase();
+       samplesComputed = 0;
+
+    }
+    float sample = static_cast<float>(NORMALISING_FACTOR * voiceEnvelopeController.process() * trans_function(time_s));
     time_s += increment;
+    ++samplesComputed;
     return sample;
 }
 
@@ -28,17 +41,20 @@ void Synth::showInfo() const
 {
     int voicesPlaying = this->activeVoices.size();
     int voicesFree = this->freeVoices.size();
-    const char* playing = this->isPlaying ? "yes" : "no";
+    const char* playing = this->activeVoices.empty() ? "no" : "yes";
 
     printf("Voices currently playing: %d\n", voicesPlaying);
     printf("Voices currently free: %d\n", voicesFree);
     printf("Is playing? %s\n", playing);
 }
 
-Synth::Synth(Wavetype wavetype) : freeVoices(MAX_VOICES)
+Synth::Synth(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms,
+              float sustain, uint16_t release_ms)
+        : freeVoices(MAX_VOICES)
+        , envelope{attack_ms, decay_ms, sustain, release_ms}
 {   
     for (int i{}; i < MAX_VOICES; ++i)
-        voices[i] = make_unique<Voice>(wavetype, &midiState);
+        voices[i] = make_unique<Voice>(wavetype, &midiState, &envelope);
     for (const auto& voice : voices)
         freeVoices.emplace(voice.get());
 }
@@ -66,29 +82,60 @@ Voice* Synth::find_free_voice()
     return allocated_voice;
 }
 
-void Synth::assignNote(unsigned char midiNumber, unsigned char velocity)
+void Synth::assignNote(unsigned char midiNumber, unsigned char velocity,
+                        uint32_t timeDiff)
 {
-    Voice* assigned_voice = find_free_voice();
-    assigned_voice->setNote(midiNumber, velocity);
-    activeVoices.push_back(assigned_voice);
+    uint32_t noteSampleCount = MS_TO_SAMPLES_CONV * timeDiff;
 
+    Voice* target_voice = find_free_voice();
+    target_voice->setNote(midiNumber, velocity);
+    target_voice->lastNoteSampleCount = noteSampleCount;
+    target_voice->envelopeSampleCounts = std::queue<uint32_t>();
+
+    if (noteSampleCount < envelope.attackSamp) 
+    {
+        target_voice->voiceEnvelopeController.update(SHORT);
+        target_voice->envelopeSampleCounts.push(noteSampleCount);
+        target_voice->envelopeSampleCounts.push(envelope.releaseSamp);
+    }
+    else if (noteSampleCount > envelope.attackSamp + envelope.decaySamp) 
+    {
+        target_voice->voiceEnvelopeController.update(PARTIAL);
+        target_voice->envelopeSampleCounts.push(envelope.attackSamp);
+        target_voice->envelopeSampleCounts.push(noteSampleCount - envelope.attackSamp);
+        target_voice->envelopeSampleCounts.push(envelope.releaseSamp);
+    }    
+    else 
+    {
+        target_voice->voiceEnvelopeController.update(FULL);
+        target_voice->envelopeSampleCounts.push(envelope.attackSamp);
+        target_voice->envelopeSampleCounts.push(envelope.decaySamp);
+        target_voice->envelopeSampleCounts.push(noteSampleCount - envelope.attackSamp - envelope.decaySamp);
+        target_voice->envelopeSampleCounts.push(envelope.releaseSamp);
+    }    
+    
     this->midiState.keystates[midiNumber].isKeyDown = true;
     this->midiState.keystates[midiNumber].velocity = velocity;
     this->midiState.lastHeldKey = midiNumber;
+    
+    activeVoices.push_back(target_voice);
+}
+
+void Synth::releaseNote(unsigned char midiNumber)
+{
+    this->midiState.keystates[midiNumber].isKeyDown = false;
 }
 
 void synth_read_pcm_frames(Synth* target, void* pOutput, unsigned int frameCount)
 {
     float* pOutput_float = (float*)pOutput;
-    float scaling_factor = 1.0f / target->activeVoices.size();
-    
-    if (target->isPlaying)
-    {
-        for (unsigned int frame{}; frame < frameCount; ++frame)
-            pOutput_float[frame] = scaling_factor * target->compute();
-    } else 
-    {
-        for (unsigned int frame{}; frame < frameCount; ++frame)
-            pOutput_float[frame] = 0.0f;
-    }
+    for (unsigned int frame{}; frame < frameCount; ++frame)
+        pOutput_float[frame] = target->compute();
 }
+
+/*
+target_voice->noteADSRprofile.ADSR_sampleCounts[0] = noteSampleCount;
+target_voice->noteADSRprofile.ADSR_sampleCounts[1] = 0;
+target_voice->noteADSRprofile.ADSR_sampleCounts[2] = 0;
+target_voice->noteADSRprofile.ADSR_sampleCounts[3] = this->envelope.releaseSamp;
+*/

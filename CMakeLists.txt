@@ -23,13 +23,20 @@ add_library(SPSCQueue STATIC engine/src/spscqueue_imp.cpp)
 target_include_directories(SPSCQueue PUBLIC third_party/SPSCQueue/)
 set_target_properties(SPSCQueue PROPERTIES LINKER_LANGUAGE CXX)
 
+add_library(adsr STATIC engine/src/synth/adsr_envelope.cpp)
+target_include_directories(adsr PUBLIC engine/src/synth include)
+
 add_library(synth STATIC engine/src/synth/voice.cpp)
 target_include_directories(synth PUBLIC engine/src/synth include)
-target_link_libraries(synth PUBLIC SPSCQueue)
+target_link_libraries(synth PUBLIC SPSCQueue adsr)
+
+add_library(note_manager STATIC engine/src/synth/note_manager.cpp)
+target_include_directories(note_manager PUBLIC engine/src/synth include)
+target_link_libraries(note_manager PUBLIC synth)
 
 add_library(audio_proc STATIC engine/src/audio_backend/audio.cpp)
 target_include_directories(audio_proc PUBLIC engine/src/audio_backend include)
-target_link_libraries(audio_proc PUBLIC miniaudio synth)
+target_link_libraries(audio_proc PUBLIC miniaudio note_manager)
 
 add_library(interface STATIC engine/src/ui/interface.cpp)
 target_include_directories(interface PUBLIC engine/src/ui include)

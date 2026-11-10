@@ -1,5 +1,6 @@
 #include <audio.h>
 #include <interface.h>
+#include <thread>
 
 using namespace Constants;
 
@@ -34,10 +35,12 @@ int main(void)
     ClearBackground(WHITE);
     EndTextureMode();
     
-    mainSynth.assignNote(67);
-    mainSynth.assignNote(71);
+    // mainSynth.assignNote(67, 100, 1, 1);
+    // std::jthread(&Synth::assignNote, &mainSynth, 71, 100, 1, 1);
 
     ma_device_start(&device);
+    std::chrono::steady_clock::time_point ms_LastMouseDown, ms_LastMouseReleased;
+    auto globalStart = std::chrono::steady_clock::now();
 
     while(!WindowShouldClose())
     {   
@@ -49,11 +52,16 @@ int main(void)
         DrawCircleLinesV(GetMousePosition(), strokeSize, BLACK);
         if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
         {
+            ms_LastMouseDown = std::chrono::steady_clock::now();
             drawStroke(MousePosPrevious, GetMousePosition(), Canvas, strokeSize);
         }
 
         if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
         {
+            int yPos = GetMouseY();
+            unsigned char midiNumber = 128 * yPos / WINDOW_HEIGHT;
+            auto timeDiff = std::chrono::steady_clock::now() - ms_LastMouseDown;
+            mainSynth.assignNote(midiNumber, 100, timeDiff.count());
             // currentCanvasPixels = getCanvasPixelData(Canvas.texture);
             // auto yeah = toBinaryArray(currentCanvasPixels);
         }

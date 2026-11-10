@@ -1,6 +1,8 @@
 #ifndef CONSTANTS_H
 #define CONSTANTS_H
 
+#include <cstddef>
+
 namespace Constants
 {
     inline constexpr int MAX_MIDI_NUMBER { 96 };
@@ -18,8 +20,10 @@ namespace Constants
     inline constexpr int SAMPLE_RATE = 44100;
     inline constexpr float TUNING_FREQ = 440.0f; // A4
     inline constexpr float Pi = 3.1415926f;
+    inline constexpr double MS_TO_SAMPLES_CONV = SAMPLE_RATE / 1000.0;
 
     inline constexpr size_t MAX_VOICES = 12;
+    inline constexpr double NORMALISING_FACTOR = 1.0 / MAX_VOICES;
 }
 
 #endif
