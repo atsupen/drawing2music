@@ -1,5 +1,4 @@
-#ifndef OSCILLATOR_H
-#define OSCILLATOR_H
+#pragma once
 
 #include <cmath>
 
@@ -18,5 +17,3 @@ class oscSine: public Oscillator
         return std::sin(phase); // i gotta optimise this yo.
     }
 };
-
-#endif

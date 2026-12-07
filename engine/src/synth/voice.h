@@ -1,5 +1,4 @@
-#ifndef VOICE_H
-#define VOICE_H
+#pragma once
 
 #include <array>
 #include <cstdint>
@@ -159,5 +158,3 @@ class Synth
 };
 
 void synth_read_pcm_frames(Synth* target, float* pOutput, unsigned int frameCount);
-
-#endif

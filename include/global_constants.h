@@ -1,5 +1,4 @@
-#ifndef CONSTANTS_H
-#define CONSTANTS_H
+#pragma once
 
 #include <cstddef>
 
@@ -157,5 +156,3 @@ namespace Constants
         TUNING_FREQ * 28.508758980490871,
     };
 }
-
-#endif

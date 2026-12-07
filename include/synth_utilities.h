@@ -1,5 +1,4 @@
-#ifndef SYNTH_UTILITIES_H
-#define SYNTH_UTILITIES_H
+#pragma once
 
 #include <cmath>
 #include "global_constants.h"
@@ -95,4 +94,3 @@ class Small_BQ
         }
 };
 */
-#endif

@@ -1,12 +1,6 @@
-#ifndef ADSR_ENVELOPE_H
-#define ADSR_ENVELOPE_H
+#pragma once
 
 #include <cstdint>
-#include <vector>
-#include <array>
-#include <queue>
-#include <atomic>
-
 #include "synth_utilities.h"
 
 class envelopeController
@@ -65,5 +59,3 @@ class envelopeController
         double getCurrentCoef() const {return currentCoef;}
         bool isDone() const {return current_phase == envelopePhase::DONE;}
 };
-
-#endif
