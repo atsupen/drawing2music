@@ -1,24 +1,12 @@
 #ifndef INTERFACE_H
 #define INTERFACE_H
 
-#include <iostream>
 #include <array>
-#include <cstdio>
-#include <vector>
-#include <algorithm>
-
 #include <raylib.h>
-#include <raymath.h>
-#include "constants.h"
+#include "global_constants.h"
 
-using std::vector;
-using std::array;
-using namespace Constants;
-
-typedef array<unsigned char, 4 * SCALED_HEIGHT * SCALED_WIDTH> pixels_RGBA;
-typedef array<unsigned char, SCALED_HEIGHT * SCALED_WIDTH> pixels_greyscale;
-
-using namespace Constants;
+using pixels_RGBA = std::array<unsigned char, 4 * Constants::SCALED_HEIGHT * Constants::SCALED_WIDTH>;
+using pixels_greyscale = std::array<unsigned char, Constants::SCALED_HEIGHT * Constants::SCALED_WIDTH>;
 
 void drawStroke(const Vector2& pos1, const Vector2& pos2, 
         RenderTexture2D target, float stroke_size, Color color = BLACK);

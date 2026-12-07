@@ -1,24 +1,17 @@
-#include <iostream>
-#include <array>
-#include <cstdio>
-#include <vector>
-#include <algorithm>
+#include "interface.h"
 
-#include <raylib.h>
-#include <raymath.h>
-#include "constants.h"
+#include <iostream>
+#include <cstdio>
+#include <algorithm>
 
 using std::vector;
 using std::array;
 using std::printf;
 using namespace Constants;
 
-typedef array<unsigned char, 4 * SCALED_HEIGHT * SCALED_WIDTH> pixels_RGBA;
-typedef array<unsigned char, SCALED_HEIGHT * SCALED_WIDTH> pixels_greyscale;
-
 // USER INPUT
 void drawStroke(const Vector2& pos1, const Vector2& pos2, 
-        RenderTexture2D target, float stroke_size, Color color = BLACK)
+        RenderTexture2D target, float stroke_size, Color color)
 {
     BeginTextureMode(target);
     DrawCircleV(pos1, stroke_size, color);
