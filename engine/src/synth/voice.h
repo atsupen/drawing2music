@@ -3,7 +3,6 @@
 
 #include <array>
 #include <cstdint>
-#include <utility>
 #include <cstdio>
 #include <atomic>
 
@@ -129,7 +128,7 @@ class VoiceManager
             }
         }
 
-        constexpr u8 getActiveVoiceCount() const
+        u8 getActiveVoiceCount() const
         {
             return activeVoiceCount;
         }

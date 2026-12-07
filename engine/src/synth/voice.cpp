@@ -2,6 +2,8 @@
 #include <algorithm>
 #include "voice.h"
 
+using namespace Constants;
+
 Voice::Voice(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms,
               double sustain_, uint16_t release_ms)
     : ADSR_controller(attack_ms, decay_ms, sustain_, release_ms)
@@ -31,7 +33,6 @@ Voice& Voice::operator=(const Voice& otherVoice)
     if (this == &otherVoice) return *this;
     // oscillator = otherVoice.oscillator;
     ADSR_controller = otherVoice.ADSR_controller;
-    
     return *this;
 }
 
