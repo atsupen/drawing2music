@@ -1,6 +1,3 @@
-#include <algorithm>
-#include <vector>
-#include <ranges>
 #include <string>
 #include <iostream>
 
@@ -93,7 +90,7 @@ void envelopeController::nextPhase()
             next_phase = DONE;
             framesInNextPhase = 0;
             amplitude = 0.0;
-            printf("note... OVER!! :)\n");
+            // printf("note... OVER!! :)\n");
             break;
         case DONE:
             next_phase = ATTACK;
@@ -112,6 +109,7 @@ void envelopeController::update(uint32_t noteFrameCount)
     using enum NOTE_ADSR_CASE;
     currentCoef = attackCoef;
     current_phase = envelopePhase::ATTACK;
+    amplitude = 1.0;
 
     NOTE_ADSR_CASE noteCase_;
     uint32_t framesInPhase = attackFrames;

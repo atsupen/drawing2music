@@ -15,11 +15,11 @@ pkg_check_modules(
     raylib
 )
 
-add_library(miniaudio STATIC engine/src/miniaudio_imp.cpp)
+add_library(miniaudio STATIC engine/src/audio_backend/miniaudio_imp.cpp)
 target_include_directories(miniaudio PUBLIC third_party/miniaudio/)
 set_target_properties(miniaudio PROPERTIES LINKER_LANGUAGE CXX)
 
-add_library(SPSCQueue STATIC engine/src/spscqueue_imp.cpp)
+add_library(SPSCQueue STATIC engine/src/synth/SPSCQueue_imp.cpp)
 target_include_directories(SPSCQueue PUBLIC third_party/SPSCQueue/)
 set_target_properties(SPSCQueue PROPERTIES LINKER_LANGUAGE CXX)
 
@@ -33,6 +33,10 @@ target_link_libraries(synth PUBLIC SPSCQueue adsr)
 add_library(audio_proc STATIC engine/src/audio_backend/audio.cpp)
 target_include_directories(audio_proc PUBLIC engine/src/audio_backend include)
 target_link_libraries(audio_proc PUBLIC miniaudio synth)
+
+add_library(image_proc STATIC engine/src/ui/image_proc.cpp)
+target_include_directories(image_proc PUBLIC engine/src/ui include)
+target_link_libraries(image_proc PUBLIC PkgConfig::RAYLIB)
 
 add_library(interface STATIC engine/src/ui/interface.cpp)
 target_include_directories(interface PUBLIC engine/src/ui include)
@@ -59,4 +63,4 @@ target_link_libraries(
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug)
 endif()
-add_compile_options(-Wall -Wextra -Wunused-variable)
+# add_compile_options(-Wall -Wextra -Wunused-variable)
