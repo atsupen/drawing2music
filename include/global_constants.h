@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstddef>
+#include <cstdint>
 
 namespace Constants
 {
@@ -9,11 +9,11 @@ namespace Constants
     inline constexpr uint8_t MIDI_RANGE { MAX_MIDI_NUMBER - MIN_MIDI_NUMBER };
     
     inline constexpr uint8_t SCALING_FACTOR { 10 };
-    inline constexpr size_t WINDOW_WIDTH { 720 };
-    inline constexpr size_t WINDOW_HEIGHT = MIDI_RANGE * SCALING_FACTOR;
+    inline constexpr uint32_t WINDOW_WIDTH { 720 };
+    inline constexpr uint32_t WINDOW_HEIGHT = MIDI_RANGE * SCALING_FACTOR;
 
-    inline constexpr size_t SCALED_WIDTH = WINDOW_WIDTH / SCALING_FACTOR;
-    inline constexpr size_t SCALED_HEIGHT = WINDOW_HEIGHT / SCALING_FACTOR;
+    inline constexpr uint32_t SCALED_WIDTH = WINDOW_WIDTH / SCALING_FACTOR;
+    inline constexpr uint32_t SCALED_HEIGHT = WINDOW_HEIGHT / SCALING_FACTOR;
     
     inline constexpr uint8_t CHANNEL_COUNT = 2;
     inline constexpr uint16_t SAMPLE_RATE = 44100;
@@ -22,7 +22,7 @@ namespace Constants
     inline constexpr double twoPi = 6.2831853071796;
     inline constexpr double MS_TO_FRAMES_CONV = SAMPLE_RATE / 1000.0;
 
-    inline constexpr size_t MAX_VOICES = 12;
+    inline constexpr uint32_t MAX_VOICES = 12;
     inline constexpr double NORMALISING_FACTOR = 1.0 / MAX_VOICES;
 
     constexpr double MIDI_NOTE[128] = {
