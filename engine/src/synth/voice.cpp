@@ -144,11 +144,11 @@ void VoiceManager::freeVoices(const std::array<Voice, Constants::MAX_VOICES>& vo
         u8 iVoice = voicePoolCopy[i];
         if (voices[iVoice].isFree())
         {
-            reinsert(i-voicesFreed, MAX_VOICES_-1);
+            reinsert(i - voicesFreed, MAX_VOICES_ - 1);
             voicesFreed += 1;
         }
     }
-    if (voicesFreed != 0) printVoicePool();
+    // if (voicesFreed != 0) printVoicePool();
     activeVoiceCount -= voicesFreed;
 }
 
