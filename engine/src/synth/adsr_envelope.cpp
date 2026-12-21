@@ -6,8 +6,12 @@
 
 using namespace Constants;
 
-envelopeController::envelopeController(uint16_t attack_ms, uint16_t decay_ms, 
-                                       double sustain, uint16_t release_ms)
+envelopeController::envelopeController(
+    uint16_t attack_ms, 
+    uint16_t decay_ms, 
+    double sustain, 
+    uint16_t release_ms
+)
     : attackCoef { exp2(1.0 / (attack_ms*MS_TO_FRAMES_CONV)) }
     , decayCoef { pow((1.0+sustain) / 2.0, 1.0 / (decay_ms * MS_TO_FRAMES_CONV)) }
     , releaseCoef { exp2(-1.0 / (release_ms*MS_TO_FRAMES_CONV)) }

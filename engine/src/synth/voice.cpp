@@ -85,7 +85,7 @@ void Voice::computeFrames(float* pOut, uint32_t frameCount)
     ADSR_controller.updateFramesLeft(framesLeftInPhase);
 }
 
-void Voice::setNote(unsigned char midiNumber, unsigned char velocity)
+void Voice::setNote(uint8_t midiNumber, uint8_t velocity) noexcept
 {
     this->keystate.velocity = velocity;
     this->increment = increment_const * MIDI_NOTE[midiNumber];
@@ -169,12 +169,12 @@ uint8_t VoiceManager::findFreeVoice()
     }
 }
 
-uint8_t VoiceManager::getActiveVoiceCount() const
+uint8_t VoiceManager::getActiveVoiceCount() const noexcept
 {
     return activeVoiceCount;
 }
 
-void VoiceManager::getActiveVoices(std::array<u8, MAX_VOICES_>& out_arr) const
+void VoiceManager::getActiveVoices(std::array<u8, MAX_VOICES_>& out_arr) const noexcept
 {
     u8 currentActiveVoiceCount = activeVoiceCount;
     for (u8 iVoice{}; iVoice < currentActiveVoiceCount; ++iVoice)
