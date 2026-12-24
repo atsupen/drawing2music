@@ -44,12 +44,17 @@ class envelopeController
     }
     void nextPhase();
     void update(uint32_t noteFrameCount);
-    void updateFramesLeft(uint32_t frameCount) {framesLeftInPhase=frameCount;}
-    double getAmplitude() const {return amplitude;}
-    void setAmplitude(double amp) {amplitude = amp;}
-    uint32_t getFramesLeft() const {return framesLeftInPhase;}
+    void setFramesLeft(uint32_t frameCount) noexcept {framesLeftInPhase=frameCount;}
+    double getAmplitude() const noexcept {return amplitude;}
+    void setAmplitude(double amp) noexcept {amplitude = amp;}
+    uint32_t getFramesLeft() const noexcept {return framesLeftInPhase;}
     double getCurrentCoef() const {return currentCoef;}
     bool isDone() const {return current_phase == envelopePhase::DONE;}
+    bool isRunning() const 
+    {
+        bool isRunning_ = !(current_phase == envelopePhase::DONE) || !(current_phase == envelopePhase::FREE);
+        return isRunning_;
+    }
     
     private:
     double amplitude{ 1.0 }, currentCoef, attackCoef, decayCoef, releaseCoef;

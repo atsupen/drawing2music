@@ -45,8 +45,7 @@ void Voice::computeSection(float* pOut, uint32_t frameCount)
 
     for (uint32_t iFrame{}; iFrame < frameCount; ++iFrame)
     {
-        double amp_adj = amp - 1.0;
-        float sample = static_cast<float>(amp_adj * sin(time_s_) * NORMALISING_FACTOR);
+        float sample = static_cast<float>((amp - 1.0) * sin(time_s_) * NORMALISING_FACTOR);
         time_s_ += increment_;
         amp *= currentCoef;
         // amp = std::clamp(amp, 1.0, 2.0);
@@ -62,9 +61,10 @@ void Voice::computeSection(float* pOut, uint32_t frameCount)
 }
 
 void Voice::computeFrames(float* pOut, uint32_t frameCount)
-{
+{   
     uint32_t framesLeftInPhase = ADSR_controller.getFramesLeft();
     uint32_t framesComputedTotal { 0 };
+    const uint16_t offset = currentNoteOffset;
 
     while (framesComputedTotal < frameCount && !ADSR_controller.isDone())
     {
@@ -76,22 +76,17 @@ void Voice::computeFrames(float* pOut, uint32_t frameCount)
         }
         // printf("Frames left: %u (voice ID: %u)\n", framesLeftInPhase, voiceID);
         uint32_t framesToCompute = std::min(frameCount-framesComputedTotal, framesLeftInPhase);
-        computeSection(pOut + framesComputedTotal, framesToCompute);
+        computeSection(pOut + offset + framesComputedTotal, framesToCompute - offset);
 
         framesLeftInPhase -= framesToCompute;
         framesComputedTotal += framesToCompute;
     }
     // printf("Frames left: %u\n", framesLeftInPhase);
-    ADSR_controller.updateFramesLeft(framesLeftInPhase);
+    currentNoteOffset = 0u;
+    ADSR_controller.setFramesLeft(framesLeftInPhase);
 }
 
-void Voice::setNote(uint8_t midiNumber, uint8_t velocity) noexcept
-{
-    this->keystate.velocity = velocity;
-    this->increment = increment_const * MIDI_NOTE[midiNumber];
-}
-
-void VoiceManager::reinsert(const u8 iTarget, const u8 iDest)
+void VoiceManager::reinsert(u8 iTarget, u8 iDest)
 {
     assert(iTarget < MAX_VOICES_ && iDest < MAX_VOICES_);
     assert(iTarget != iDest);
@@ -117,19 +112,6 @@ void VoiceManager::reinsert(const u8 iTarget, const u8 iDest)
         }
     }
     voicePool[iDest] = targetElement;
-}
-
-VoiceManager::VoiceManager()
-{
-    for (u8 i{}; i < MAX_VOICES_; ++i) voicePool[i] = i;
-}
-
-void VoiceManager::printVoicePool() const
-{
-    std::printf("[ ");
-    for (u8 i{}; i < MAX_VOICES_; ++i)
-        std::printf("%u ", voicePool[i]);
-    std::printf("]\n");
 }
 
 void VoiceManager::freeVoices(const std::array<Voice, Constants::MAX_VOICES>& voices)
@@ -169,11 +151,6 @@ uint8_t VoiceManager::findFreeVoice()
     }
 }
 
-uint8_t VoiceManager::getActiveVoiceCount() const noexcept
-{
-    return activeVoiceCount;
-}
-
 void VoiceManager::getActiveVoices(std::array<u8, MAX_VOICES_>& out_arr) const noexcept
 {
     u8 currentActiveVoiceCount = activeVoiceCount;
@@ -190,7 +167,7 @@ Synth::Synth(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms, double su
         voices[i].voiceID = i;
 }
 
-void Synth::showInfo() const
+void Synth::showInfo() const noexcept
 {
     voices[0].showInfo();
     /*
@@ -204,43 +181,22 @@ void Synth::showInfo() const
     */
 }
 
-void Synth::assignNote(uint8_t midiNumber, uint8_t velocity, uint32_t noteLength_ms)
-{
-    uint32_t noteFrameCount = MS_TO_FRAMES_CONV * noteLength_ms;
-    noteInstruction instruction;
-    instruction.midiNumber = midiNumber;
-    instruction.velocity = velocity;
-    instruction.frameCount = noteFrameCount;
-
-    this->instructions.emplace(instruction);
-}
-
-void Synth::releaseNote(unsigned char midiNumber)
-{
-    this->midiState.keystates[midiNumber].isKeyDown = false;
-}
-
 void Synth::computeFrames(float* pOut, uint32_t frameCount)
 {
     voice_manager.freeVoices(voices);
-    
     while (!instructions.empty())
     {
         noteInstruction instruction = *instructions.front();
         instructions.pop();
-        uint8_t midiNumber = instruction.midiNumber;
-        uint8_t velocity = instruction.velocity;
-        uint32_t noteFrameCount = instruction.frameCount;
         
         uint8_t vIndex = voice_manager.findFreeVoice();
-        voices[vIndex].setNote(midiNumber, velocity);
-        voices[vIndex].updateEnvelopeControllerState(noteFrameCount);
-
-        midiState.keystates[midiNumber].isKeyDown = true;
-        midiState.keystates[midiNumber].velocity = velocity;
-        midiState.lastHeldKey = midiNumber;
-        // std::printf("Active voice count: %d\n", voice_manager.getActiveVoiceCount());
-        // voice_manager.printVoicePool();
+        voices[vIndex].setNote(instruction);
+        voices[vIndex].updateEnvelopeControllerState(instruction.frameCount);
+        voices[vIndex].setOffset(instruction.sampleOffset);
+        uint8_t& midiNum = instruction.midiNumber;
+        midiState.keystates[midiNum].isKeyDown = true;
+        midiState.keystates[midiNum].velocity = instruction.velocity;
+        midiState.lastHeldKey = midiNum;
     }
     
     std::array<uint8_t, MAX_VOICES_> activeVoices {};
@@ -255,14 +211,3 @@ void Synth::computeFrames(float* pOut, uint32_t frameCount)
         voices[iVoice].computeFrames(pOut, frameCount);
     }
 }
-void synth_read_pcm_frames(Synth* target, float* pOutput, unsigned int frameCount)
-{
-    target->computeFrames(pOutput, frameCount);
-}
-
-/*
-target_voice->noteADSRprofile.ADSR_sampleCounts[0] = noteFrameCount;
-target_voice->noteADSRprofile.ADSR_sampleCounts[1] = 0;
-target_voice->noteADSRprofile.ADSR_sampleCounts[2] = 0;
-target_voice->noteADSRprofile.ADSR_sampleCounts[3] = this->envelope.releaseSamp;
-*/

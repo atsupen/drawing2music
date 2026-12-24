@@ -1,9 +1,8 @@
 #include <iostream>
 
-#include <audio.h>
+#include "audio.h"
 #include <interface.h>
 #include <raymath.h>
-#include "voice.h"
 
 using namespace Constants;
 using namespace std::chrono;
@@ -14,7 +13,7 @@ int main(void)
     Synth mainSynth(Wavetype::WAVETYPE_SINE, 50, 500, 0.8, 250);
 
     ma_device device;
-    ma_device_config device_config = ma_device_config_init(ma_device_type_playback);
+    ma_device_config device_config  = ma_device_config_init(ma_device_type_playback);
     device_config.playback.format   = ma_format_f32;
     device_config.playback.channels = CHANNEL_COUNT;
     device_config.sampleRate        = SAMPLE_RATE;
@@ -36,46 +35,44 @@ int main(void)
     ClearBackground(WHITE);
     EndTextureMode();
     
-    ma_device_start(&device);
+    add_event(40000, 40000, 67, 100);
     mainSynth.showInfo();
-    // auto ms_LastMouseDown = std::chrono::steady_clock::now();
-    // auto globalStart = std::chrono::steady_clock::now();
-    
-    auto MousePosPrevious = GetMousePosition();
+    std::cout << midiEvents.size() << std::endl;
+    std::cout << midiEvents[0].timeStamp << std::endl;
+    ma_device_start(&device);
+    Vector2 MousePosPrevious = GetMousePosition();
 
     while(!WindowShouldClose())
     {   
         BeginDrawing();
- 
         ClearBackground(WHITE);
         DrawTextureRec(Canvas.texture, (Rectangle){ 0, 0, (float)Canvas.texture.width, (float)-Canvas.texture.height }, (Vector2) { 0, 0 }, WHITE);
-        
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
-        {
-            int yPos = WINDOW_HEIGHT - GetMouseY();
-            yPos = Clamp(yPos, 0, WINDOW_HEIGHT-1);
-            unsigned char midiNumber = 128 * yPos / WINDOW_HEIGHT;
-            // std::cout << timeDiff << std::endl;
-            mainSynth.assignNote(midiNumber, 100, 1000);
-        }
- 
- 
         DrawCircleLinesV(GetMousePosition(), strokeSize, BLACK);
         /*
-        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
-            drawStroke(MousePosPrevious, GetMousePosition(), Canvas, strokeSize);
-        */
- 
-        if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT))
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
-            // currentCanvasPixels = getCanvasPixelData(Canvas.texture);
-            // auto yeah = toBinaryArray(currentCanvasPixels);
+            uint16_t yPos = WINDOW_HEIGHT - GetMouseY();
+            yPos = Clamp(yPos, 0, WINDOW_HEIGHT-1);
+            uint8_t midiNumber = 128 * yPos / WINDOW_HEIGHT;
+            mainSynth.assignNote(midiNumber, 100, 1000);
         }
- 
+        */
+        if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+        {
+            Vector2 MousePosCurrent = GetMousePosition();
+            drawStroke(MousePosPrevious, MousePosCurrent, Canvas, strokeSize);
+        }
+        if (IsKeyPressed(KEY_C))
+        {
+            BeginTextureMode(Canvas);
+            ClearBackground(WHITE);
+            EndTextureMode();
+        }
+
         strokeSize += GetMouseWheelMove();
-        strokeSize = Clamp(strokeSize, 2.0f, 50.0f);
- 
+        strokeSize = Clamp(strokeSize, 2.0f, 25.0f);
         MousePosPrevious = GetMousePosition();
+ 
         EndDrawing();
     }
     

@@ -136,9 +136,8 @@ void envelopeController::update(uint32_t noteFrameCount)
         decayFramesActual = decayFrames;
         holdFrames = noteFrameCount - attackFrames - decayFrames;
     }
-    noteCase = noteCase_;
     framesLeftInPhase = framesInPhase;
-
+    noteCase = noteCase_;
     // std::printf("Current coef: %f\n", currentCoef);
     // std::printf("Samples in phase: %d\n", framesInPhase);
 }
