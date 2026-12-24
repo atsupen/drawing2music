@@ -8,24 +8,29 @@ using namespace Constants;
 using namespace std::chrono;
 using std::vector;
 
-int main(void)
-{
-    Synth mainSynth(Wavetype::WAVETYPE_SINE, 50, 500, 0.8, 250);
+bool deviceIsPlaying = false;
+ma_device device;
 
-    ma_device device;
+void init_device(void* user_data)
+{
     ma_device_config device_config  = ma_device_config_init(ma_device_type_playback);
     device_config.playback.format   = ma_format_f32;
     device_config.playback.channels = CHANNEL_COUNT;
     device_config.sampleRate        = SAMPLE_RATE;
     device_config.dataCallback      = data_callback;
-    device_config.pUserData         = &mainSynth;
+    device_config.pUserData         = user_data;
 
     if (ma_device_init(NULL, &device_config, &device) != MA_SUCCESS) 
     {
         printf("FAILED TO INITIALISE DEVICE!!!!!!");
         exit(-1);
     }
+}
 
+int main(void)
+{
+    Synth mainSynth(Wavetype::WAVETYPE_SINE, 50, 500, 0.8, 250);
+    init_device(&mainSynth);
     float strokeSize = 5.0f;
 
     InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, "drawing2music");
@@ -36,10 +41,6 @@ int main(void)
     EndTextureMode();
     
     add_event(40000, 40000, 67, 100);
-    mainSynth.showInfo();
-    std::cout << midiEvents.size() << std::endl;
-    std::cout << midiEvents[0].timeStamp << std::endl;
-    ma_device_start(&device);
     Vector2 MousePosPrevious = GetMousePosition();
 
     while(!WindowShouldClose())
@@ -67,6 +68,16 @@ int main(void)
             BeginTextureMode(Canvas);
             ClearBackground(WHITE);
             EndTextureMode();
+        }
+        if (IsKeyPressed(KEY_SPACE))
+        {
+            deviceIsPlaying = !deviceIsPlaying;
+            if (deviceIsPlaying)
+            {
+                playhead_pos = 0u;
+                ma_device_start(&device);
+            }
+            else ma_device_stop(&device);
         }
 
         strokeSize += GetMouseWheelMove();

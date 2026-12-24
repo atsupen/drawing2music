@@ -3,11 +3,6 @@
 
 using namespace Constants;
 
-void add_event(uint32_t timeStamp, uint32_t length, uint8_t midiNum, uint8_t velocity)
-{
-    midiEvents.emplace_back(timeStamp, length, midiNum, velocity);
-}
-
 void data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
 {
     // printf("%d\n", playhead_pos);
@@ -26,5 +21,5 @@ void data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uin
 
     targetSynth->computeFrames(pOutput_float, frameCount);
     playhead_pos += frameCount;
-    static_cast<void>(pInput);
+    // static_cast<void>(pInput);
 }
