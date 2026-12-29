@@ -18,9 +18,40 @@ envelopeController::envelopeController(
     , attackFrames(static_cast<uint32_t>(attack_ms * MS_TO_FRAMES_CONV))
     , decayFrames(static_cast<uint32_t>(decay_ms * MS_TO_FRAMES_CONV))
     , releaseFrames(static_cast<uint32_t>(release_ms * MS_TO_FRAMES_CONV))
-{
-}
+    {}
 
+envelopeController::envelopeController()
+    : attackCoef{}
+    , decayCoef{}
+    , releaseCoef{}
+    , attackFrames{}
+    , decayFrames{}
+    , releaseFrames{}
+    {}
+
+envelopeController::envelopeController(const envelopeController& otherEnv)
+    : attackCoef { otherEnv.attackCoef }
+    , decayCoef { otherEnv.decayCoef }
+    , releaseCoef { otherEnv.releaseCoef }
+    , attackFrames(otherEnv.attackFrames)
+    , decayFrames(otherEnv.attackFrames)
+    , releaseFrames(otherEnv.releaseFrames)
+    {}
+
+envelopeController& envelopeController::operator=(const envelopeController& otherEnv)
+{
+    if (this == &otherEnv) return *this;
+    attackCoef    = otherEnv.attackCoef;
+    decayCoef     = otherEnv.decayCoef;
+    releaseCoef   = otherEnv.releaseCoef;
+    attackFrames  = otherEnv.attackFrames;
+    decayFrames   = otherEnv.decayFrames;
+    releaseFrames = otherEnv.releaseFrames;
+    current_phase = envelopePhase::FREE;
+
+    return *this;
+}
+/*
 static std::string phase2string(envelopePhase phase)
 {
     using enum envelopePhase;
@@ -45,7 +76,7 @@ static std::string phase2string(envelopePhase phase)
     }
     return out_string;
 }
-
+*/
 void envelopeController::nextPhase()
 {
     using enum NOTE_ADSR_CASE;

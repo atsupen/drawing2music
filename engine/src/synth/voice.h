@@ -12,14 +12,6 @@
 static constexpr double increment_const = 2.0 * Constants::Pi / Constants::SAMPLE_RATE;
 static constexpr uint8_t MAX_VOICES_ { Constants::MAX_VOICES };
 
-struct noteInstruction 
-{
-    uint32_t frameCount; 
-    uint16_t sampleOffset; 
-    uint8_t midiNumber; 
-    uint8_t velocity;
-};
-
 class Voice
 {
     public:
