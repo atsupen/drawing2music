@@ -34,10 +34,6 @@ add_library(audio_proc STATIC engine/src/audio_backend/audio.cpp)
 target_include_directories(audio_proc PUBLIC engine/src/audio_backend include)
 target_link_libraries(audio_proc PUBLIC miniaudio synth)
 
-add_library(image_proc STATIC engine/src/ui/image_proc.cpp)
-target_include_directories(image_proc PUBLIC engine/src/ui include)
-target_link_libraries(image_proc PUBLIC PkgConfig::RAYLIB)
-
 add_library(interface STATIC engine/src/ui/interface.cpp)
 target_include_directories(interface PUBLIC engine/src/ui include)
 target_link_libraries(interface PUBLIC PkgConfig::RAYLIB)
