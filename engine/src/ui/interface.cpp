@@ -28,6 +28,9 @@ void processStroke(float xStart, float yStart, float xEnd, float yEnd, float str
             yNext = max(yEndGrid, yNext);
             rowStart = yCurrent, rowEnd = yNext;
         }
+        assert(xStartGrid + iSpace < SCALED_WIDTH);
+        assert(rowStart < SCALED_HEIGHT && rowEnd < SCALED_HEIGHT);
+        assert(rowStart <= rowEnd);
         shadeRows(xStartGrid + iSpace, rowStart, rowEnd);
         yCurrent = yNext;
         yNext += lineSlope;

@@ -28,16 +28,23 @@ enum class envelopePhase
     FREE
 };
 
-struct noteInfo
+struct midiEvent
 {
-    uint32_t noteSampleCount;
-    NOTE_ADSR_CASE ADSR_case;
+    uint32_t timeStamp, length;
+    uint8_t midiNum, velocity;
+};
+
+struct noteInstruction 
+{
+    uint32_t frameCount; 
+    uint16_t sampleOffset; 
+    uint8_t midiNumber, velocity;
 };
 
 struct keyState
 {
-    bool isKeyDown = false;
     uint8_t velocity;
+    bool isKeyDown = false;
 };
 
 struct midiState

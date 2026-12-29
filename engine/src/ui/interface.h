@@ -2,12 +2,7 @@
 
 #include "global_constants.h"
 #include <raylib.h>
-
-
-namespace CanvasData
-{
-    uint8_t binaryImage[SCALED_HEIGHT*SCALED_WIDTH] {};
-}
+#include <cassert>
 
 namespace
 {
@@ -24,7 +19,11 @@ namespace
         const uint16_t startIndex = col * SCALED_WIDTH + startRow;
         binaryImage[startIndex] = 1;
         for (uint16_t i{1}; i < endRow-startRow+1; ++i)
-            binaryImage[startIndex + i] = 1;
+        {
+            uint16_t idx = startIndex + i;
+            assert(idx < SCALED_HEIGHT*SCALED_WIDTH);
+            binaryImage[idx] = 1;
+        }
     }
 }
 

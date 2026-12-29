@@ -9,21 +9,27 @@ namespace Constants
     inline constexpr uint8_t MIDI_RANGE { MAX_MIDI_NUMBER - MIN_MIDI_NUMBER };
     
     inline constexpr uint8_t SCALING_FACTOR { 10 };
-    inline constexpr uint32_t WINDOW_WIDTH { 720 };
-    inline constexpr uint32_t WINDOW_HEIGHT = MIDI_RANGE * SCALING_FACTOR;
+    inline constexpr uint16_t WINDOW_WIDTH { 720 };
+    inline constexpr uint16_t WINDOW_HEIGHT { MIDI_RANGE * SCALING_FACTOR };
 
-    inline constexpr uint32_t SCALED_WIDTH = WINDOW_WIDTH / SCALING_FACTOR;
-    inline constexpr uint32_t SCALED_HEIGHT = WINDOW_HEIGHT / SCALING_FACTOR;
+    inline constexpr uint16_t SCALED_WIDTH { WINDOW_WIDTH / SCALING_FACTOR };
+    inline constexpr uint16_t SCALED_HEIGHT { WINDOW_HEIGHT / SCALING_FACTOR };
     
-    inline constexpr uint8_t CHANNEL_COUNT = 2;
-    inline constexpr uint16_t SAMPLE_RATE = 44100;
-    inline constexpr double TUNING_FREQ = 440.0;
-    inline constexpr double Pi = 3.1415926535898;
-    inline constexpr double twoPi = 6.2831853071796;
-    inline constexpr double MS_TO_FRAMES_CONV = SAMPLE_RATE / 1000.0;
+    inline constexpr uint32_t MAX_VOICES { 12 };
+    inline constexpr uint8_t CHANNEL_COUNT { 2 };
+    inline constexpr uint16_t SAMPLE_RATE { 44100 };
+    inline constexpr uint8_t TEMPO { 90 };
+    inline constexpr double TUNING_FREQ { 440.0 };
+    inline constexpr double Pi { 3.1415926535898 };
+    inline constexpr double twoPi { 6.2831853071796 };
+    inline constexpr double MS_TO_FRAMES_CONV { SAMPLE_RATE / 1000.0 };
+    inline constexpr double NORMALISING_FACTOR { 1.0 / MAX_VOICES };
 
-    inline constexpr uint32_t MAX_VOICES = 12;
-    inline constexpr double NORMALISING_FACTOR = 1.0 / MAX_VOICES;
+    /*
+    TIME_UNIT is the number of frames in a certain note value, determined by the constant at the end.
+    E.g. 1 = quarter note, 2 = eighth note, 4 = sixteenth note, and so on.
+    */
+    inline constexpr uint16_t TIME_UNIT = SAMPLE_RATE / static_cast<uint16_t>(TEMPO * 4);
 
     constexpr double MIDI_NOTE[128] = {
         TUNING_FREQ * 0.018581361171917516,
@@ -155,4 +161,9 @@ namespace Constants
         TUNING_FREQ * 26.908685288118864,
         TUNING_FREQ * 28.508758980490871,
     };
+}
+
+namespace CanvasData
+{
+    inline uint8_t binaryImage[Constants::SCALED_HEIGHT*Constants::SCALED_WIDTH] {};
 }
