@@ -1,9 +1,81 @@
 #include "audio.h"
 #include <algorithm>
 
+using namespace std;
 using namespace Constants;
 
-void data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
+void processImage()
+{
+    using CanvasData::binaryImage;
+
+    vector<midiEvent> midiEventBuffer;
+    midiEventBuffer.reserve(static_cast<size_t>(SCALED_HEIGHT / 2u + 2));
+    for (uint8_t iCol{}; iCol < SCALED_WIDTH; ++iCol)
+    {
+        uint8_t chunkStart, previousSpace = binaryImage[iCol * SCALED_WIDTH];
+        if (previousSpace) chunkStart = 0;
+
+        for (uint8_t iRow{1}; iRow < SCALED_HEIGHT; ++iRow)
+        {
+            uint8_t iSpace = binaryImage[iCol * SCALED_WIDTH + iRow];
+            if (iSpace < previousSpace)
+            {
+                uint8_t midiNum = static_cast<uint8_t>((iRow + chunkStart) / 2u);
+                for (auto it = midiEventBuffer.begin(); it != midiEventBuffer.end();)
+                {
+                    midiEvent midi_event = *it;
+                    if (midi_event.midiNum == midiNum)
+                    {
+                        midi_event.length += TIME_UNIT;
+                        ++it;
+                    }
+                    else
+                    {
+                        MidiScheduler::midiEvents.push_back(midi_event);
+                        it = midiEventBuffer.erase(it);
+                    }
+                }
+            }
+            if (iSpace > previousSpace) chunkStart = iRow;
+            previousSpace = iSpace;
+        }
+    }
+    for (const auto& event : midiEventBuffer)
+        MidiScheduler::midiEvents.push_back(event);
+}
+
+void MidiScheduler::init_device(void* user_data)
+{
+    ma_device_config device_config  = ma_device_config_init(ma_device_type_playback);
+    device_config.playback.format   = ma_format_f32;
+    device_config.playback.channels = CHANNEL_COUNT;
+    device_config.sampleRate        = SAMPLE_RATE;
+    device_config.dataCallback      = data_callback;
+    device_config.pUserData         = user_data;
+
+    if (ma_device_init(NULL, &device_config, &device) != MA_SUCCESS) 
+    {
+        printf("FAILED TO INITIALISE DEVICE!!!!!!");
+        exit(-1);
+    }
+}
+
+void MidiScheduler::togglePlay()
+{
+    deviceIsPlaying ^= 1;
+    if (deviceIsPlaying.load())
+    {
+        processImage();
+        ma_device_start(&device);
+    }
+    else
+    {
+        playhead_pos.store(0u, std::memory_order_acquire);
+        ma_device_stop(&device);
+    }
+}
+
+void MidiScheduler::data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
 {
     // printf("%d\n", playhead_pos);
     const uint32_t blockStart = playhead_pos, blockEnd = playhead_pos + frameCount;
