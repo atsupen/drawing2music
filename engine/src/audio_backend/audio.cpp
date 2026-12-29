@@ -62,23 +62,24 @@ void MidiScheduler::init_device(void* user_data)
 
 void MidiScheduler::togglePlay()
 {
-    deviceIsPlaying ^= 1;
-    if (deviceIsPlaying.load())
+    if (deviceIsPlaying.load(std::memory_order_acquire))
+    {
+        ma_device_stop(&device);
+        playhead_pos.store(0u, std::memory_order_release);
+    }
+    else
     {
         processImage();
         ma_device_start(&device);
     }
-    else
-    {
-        playhead_pos.store(0u, std::memory_order_acquire);
-        ma_device_stop(&device);
-    }
+    deviceIsPlaying ^= 1;
 }
 
 void MidiScheduler::data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
 {
-    // printf("%d\n", playhead_pos);
-    const uint32_t blockStart = playhead_pos, blockEnd = playhead_pos + frameCount;
+    uint32_t playhead_pos_ = playhead_pos.load(std::memory_order_relaxed);
+    printf("%d\n", playhead_pos_);
+    const uint32_t blockStart = playhead_pos_, blockEnd = playhead_pos_ + frameCount;
     float* pOutput_float = static_cast<float*>(pOutput);
     Synth* targetSynth = static_cast<Synth*>(pDevice->pUserData);
     // printf("%d\n", static_cast<int>(midiEvents.size()));

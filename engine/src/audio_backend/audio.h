@@ -5,7 +5,7 @@
 #include <atomic>
 
 #include "global_constants.h"
-#include "voice.h"
+#include "synth.h"
 
 inline void processImage();
 
@@ -36,7 +36,6 @@ class MidiScheduler
     inline static std::vector<midiEvent> midiEvents;
     
     private:
-    inline static std::atomic<uint8_t> deviceIsPlaying = 0;
+    inline static std::atomic<uint8_t> deviceIsPlaying = 0u;
     inline static ma_device device;
-
 };
