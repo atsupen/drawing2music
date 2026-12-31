@@ -45,7 +45,7 @@ void Voice::computeSection(float* pOut, uint32_t frameCount)
 
     for (uint32_t iFrame{}; iFrame < frameCount; ++iFrame)
     {
-        float sample = static_cast<float>((amp - 1.0) * sin(time_s_) * NORMALISING_FACTOR);
+        float sample = static_cast<float>((amp - 1.0) * fastSine(time_s_) * NORMALISING_FACTOR);
         time_s_ += increment_;
         amp *= currentCoef;
         // amp = std::clamp(amp, 1.0, 2.0);

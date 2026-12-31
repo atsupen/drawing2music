@@ -1,11 +1,10 @@
 #pragma once
 
+#include "synth.h"
+
 #include <miniaudio.h>
 #include <vector>
 #include <atomic>
-
-#include "global_constants.h"
-#include "synth.h"
 
 inline void processImage();
 
@@ -13,7 +12,7 @@ class MidiScheduler
 {
     public:
     static void data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount);
-    void add_event(uint32_t timeStamp, uint32_t length, uint8_t midiNum, uint8_t velocity)
+    void add_event(uint32_t timeStamp, uint32_t length, uint8_t midiNum, uint8_t velocity) noexcept
     {
         midiEvents.emplace_back(timeStamp, length, midiNum, velocity);
     }

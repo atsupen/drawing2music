@@ -1,7 +1,30 @@
 #pragma once
 
-#include <cmath>
 #include "global_constants.h"
+
+namespace
+{
+    using namespace Constants;
+
+    double tSine(double n)
+    {
+        const double n_sq = n*n;
+        return ((0.00829333333333 * n_sq - 0.165866666667) * n_sq + 0.9952) * n;
+    }
+}
+
+inline double fastSine(double n)
+{
+    double output {1.0};
+    if (n > Constants::Pi)
+    {
+        n -= Constants::Pi;
+        output *= -1.0;
+    }
+    output *= n < Constants::halfPi ? tSine(n) : -tSine(n - Constants::Pi);
+
+    return output;
+}
 
 enum Wavetype
 {
@@ -9,7 +32,6 @@ enum Wavetype
     WAVETYPE_TRIANGLE
 };
 
-inline double triangle(double n) {return 2.0 * asin(sin(n)) / Constants::Pi;}
 
 enum class NOTE_ADSR_CASE
 {

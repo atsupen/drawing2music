@@ -23,7 +23,12 @@ class envelopeController
     void setFramesLeft(uint32_t frameCount) noexcept {framesLeftInPhase=frameCount;}
     double getCurrentCoef() const {return currentCoef;}
     bool isDone() const {return current_phase == envelopePhase::DONE;}
-    
+    void resetState()
+    {
+        current_phase = envelopePhase::FREE;
+        framesLeftInPhase = 0u;
+    }
+
     private:
     double amplitude{ 1.0 }, currentCoef, attackCoef, decayCoef, releaseCoef;
     uint32_t attackFrames, decayFrames, releaseFrames;

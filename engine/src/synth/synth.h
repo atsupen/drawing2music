@@ -15,7 +15,6 @@ static constexpr uint8_t MAX_VOICES_ { Constants::MAX_VOICES };
 class Voice
 {
     public:
-    uint8_t voiceID;
     Voice(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms,
           double sustain_, uint16_t release_ms);
     Voice();
@@ -34,6 +33,7 @@ class Voice
         this->ADSR_controller.update(noteFrameCount);
     }
     void setOffset(uint16_t offset) noexcept {currentNoteOffset = offset;}
+    void resetState() {ADSR_controller.resetState();}
     
     private:
     // Oscillator oscillator;
@@ -44,6 +44,9 @@ class Voice
     keyState keystate;
     
     void computeSection(float* pOut, uint32_t frameCount);
+
+    public:
+    uint8_t voiceID;
 };
 
 class VoiceManager
@@ -64,15 +67,17 @@ class VoiceManager
     }
     void freeVoices(const std::array<Voice, Constants::MAX_VOICES>& voices);
     u8 findFreeVoice();
-    u8 getActiveVoiceCount() const noexcept
-    {
-        return activeVoiceCount;
-    }
+    u8 getActiveVoiceCount() const noexcept {return activeVoiceCount;}
     void getActiveVoices(std::array<u8, MAX_VOICES_>& out_arr) const noexcept;
+    void resetState()
+    {
+        activeVoiceCount = 0u;
+        for (u8 i{}; i < MAX_VOICES_; ++i) voicePool[i] = i;
+    }
     
     private:
-    u8 activeVoiceCount { 0 };
     u8 voicePool[MAX_VOICES_] {};
+    u8 activeVoiceCount { 0u };
     
     void reinsert(u8 iTarget, u8 iDest);
 };
@@ -80,7 +85,6 @@ class VoiceManager
 class Synth
 {
     public:
-    midiState midiState;
     void showInfo() const noexcept;
     Synth(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms, double sustain_, uint16_t release_ms);
     void computeFrames(float* pOut, uint32_t frameCount);
@@ -92,10 +96,16 @@ class Synth
     {
         this->midiState.keystates[midiNumber].isKeyDown = false;
     }
-    
+    void resetState() noexcept
+    {
+        for (Voice& voice : voices) voice.resetState();
+        while (!instructions.empty()) instructions.pop();
+        voice_manager.resetState();
+    }
     private:
     std::array<Voice, Constants::MAX_VOICES> voices;
     rigtorp::SPSCQueue<noteInstruction> instructions;
+    midiState midiState;
     VoiceManager voice_manager;
 
 };

@@ -1,4 +1,6 @@
 #include "audio.h"
+#include "global_constants.h"
+
 #include <algorithm>
 
 using namespace std;
@@ -65,7 +67,8 @@ void MidiScheduler::togglePlay()
     if (deviceIsPlaying.load(std::memory_order_acquire))
     {
         ma_device_stop(&device);
-        playhead_pos.store(0u, std::memory_order_release);
+        playhead_pos &= 0u;
+        static_cast<Synth*>(device.pUserData)->resetState();
     }
     else
     {
@@ -78,7 +81,7 @@ void MidiScheduler::togglePlay()
 void MidiScheduler::data_callback(ma_device* pDevice, void* pOutput, const void* pInput, ma_uint32 frameCount)
 {
     uint32_t playhead_pos_ = playhead_pos.load(std::memory_order_relaxed);
-    printf("%d\n", playhead_pos_);
+    //printf("%d\n", playhead_pos_);
     const uint32_t blockStart = playhead_pos_, blockEnd = playhead_pos_ + frameCount;
     float* pOutput_float = static_cast<float*>(pOutput);
     Synth* targetSynth = static_cast<Synth*>(pDevice->pUserData);
