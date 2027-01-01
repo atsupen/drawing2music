@@ -6,22 +6,13 @@
 class envelopeController
 {
     public:
-    envelopeController(uint16_t attack_ms, uint16_t decay_ms, double sustain, uint16_t release_ms);
-    envelopeController();
-    envelopeController(const envelopeController& otherEnv);
-    envelopeController& operator=(const envelopeController& otherEnv);
-    void showInfo() const
-    {
-        printf("attackCoef: %f\ndecayCoef: %f\nreleaseCoef: %f\n",
-               attackCoef, decayCoef, releaseCoef);
-    }
-    void nextPhase();
-    void update(uint32_t noteFrameCount);
+    void nextPhase(const ADSR_params& envelope_params);
+    void update(const ADSR_params& envelope_params, uint32_t noteFrameCount);
     double getAmplitude() const noexcept {return amplitude;}
     void setAmplitude(double amp) noexcept {amplitude = amp;}
     uint32_t getFramesLeft() const noexcept {return framesLeftInPhase;}
-    void setFramesLeft(uint32_t frameCount) noexcept {framesLeftInPhase=frameCount;}
-    double getCurrentCoef() const {return currentCoef;}
+    void setFramesLeft(uint32_t frameCount) noexcept {framesLeftInPhase = frameCount;}
+    double getCurrentCoef() const noexcept {return currentCoef;}
     bool isDone() const {return current_phase == envelopePhase::DONE;}
     void resetState()
     {
@@ -30,10 +21,8 @@ class envelopeController
     }
 
     private:
-    double amplitude{ 1.0 }, currentCoef, attackCoef, decayCoef, releaseCoef;
-    uint32_t attackFrames, decayFrames, releaseFrames;
-    uint32_t decayFramesActual { decayFrames }, holdFrames {};
-    uint32_t framesInPhase{}, framesLeftInPhase{};
+    double amplitude { 1.0 }, currentCoef;
+    uint32_t decayFramesActual, holdFrames, framesLeftInPhase {};
     NOTE_ADSR_CASE noteCase;
-    envelopePhase current_phase = envelopePhase::FREE;
+    envelopePhase current_phase { envelopePhase::FREE };
 };

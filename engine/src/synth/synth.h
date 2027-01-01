@@ -15,24 +15,19 @@ static constexpr uint8_t MAX_VOICES_ { Constants::MAX_VOICES };
 class Voice
 {
     public:
-    Voice(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms,
-          double sustain_, uint16_t release_ms);
+    Voice(Wavetype wavetype);
     Voice();
     Voice& operator=(const Voice& otherVoice);
-    void computeFrames(float* pOut, uint32_t frameCount);
-    void setNote(const noteInstruction& note) noexcept
+    void computeFrames(float* pOut, uint32_t frameCount, const ADSR_params& envelope_params);
+    void setNote(const noteInstruction& note, const ADSR_params& envelope_params) noexcept
     {
         this->keystate.velocity = note.velocity;
         this->increment = increment_const * Constants::MIDI_NOTE[note.midiNumber];
         this->currentNoteOffset = note.sampleOffset;
+        this->ADSR_controller.update(envelope_params, note.frameCount);
+        time_s = 0.0;
     }
     bool isFree() const noexcept {return ADSR_controller.isDone();}
-    void showInfo() const noexcept {ADSR_controller.showInfo();}
-    void updateEnvelopeControllerState(uint32_t noteFrameCount)
-    {
-        this->ADSR_controller.update(noteFrameCount);
-    }
-    void setOffset(uint16_t offset) noexcept {currentNoteOffset = offset;}
     void resetState() {ADSR_controller.resetState();}
     
     private:
@@ -43,10 +38,11 @@ class Voice
     uint16_t currentNoteOffset{};
     keyState keystate;
     
-    void computeSection(float* pOut, uint32_t frameCount);
-
+    void computeSection(float* pOut, uint32_t frameCount, const ADSR_params& envelope_params);
+    /*
     public:
     uint8_t voiceID;
+    */
 };
 
 class VoiceManager
@@ -107,5 +103,5 @@ class Synth
     rigtorp::SPSCQueue<noteInstruction> instructions;
     midiState midiState;
     VoiceManager voice_manager;
-
+    ADSR_params envelope_params;
 };

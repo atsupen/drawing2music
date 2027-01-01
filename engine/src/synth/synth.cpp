@@ -1,14 +1,12 @@
 #include <cstdio>
 #include <cassert>
 #include <algorithm>
+#include <cmath>
 #include "synth.h"
 
 using namespace Constants;
 
-Voice::Voice(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms,
-              double sustain_, uint16_t release_ms)
-    : ADSR_controller(attack_ms, decay_ms, sustain_, release_ms)
-    // , oscillator{}
+Voice::Voice(Wavetype wavetype)
 {
     /*
     switch (wavetype)
@@ -37,7 +35,7 @@ Voice& Voice::operator=(const Voice& otherVoice)
     return *this;
 }
 
-void Voice::computeSection(float* pOut, uint32_t frameCount)
+void Voice::computeSection(float* pOut, uint32_t frameCount, const ADSR_params& envelope_params)
 {
     double time_s_ { time_s }, amp = ADSR_controller.getAmplitude();
     const double increment_ { increment };
@@ -45,7 +43,7 @@ void Voice::computeSection(float* pOut, uint32_t frameCount)
 
     for (uint32_t iFrame{}; iFrame < frameCount; ++iFrame)
     {
-        float sample = static_cast<float>((amp - 1.0) * fastSine(time_s_) * NORMALISING_FACTOR);
+        float sample = static_cast<float>((amp - 1.0) * trigFunc::fastTriangle(time_s_) * NORMALISING_FACTOR);
         time_s_ += increment_;
         amp *= currentCoef;
         // amp = std::clamp(amp, 1.0, 2.0);
@@ -60,29 +58,28 @@ void Voice::computeSection(float* pOut, uint32_t frameCount)
     ADSR_controller.setAmplitude(amp);
 }
 
-void Voice::computeFrames(float* pOut, uint32_t frameCount)
+void Voice::computeFrames(float* pOut, uint32_t frameCount, const ADSR_params& envelope_params)
 {   
     uint32_t framesLeftInPhase = ADSR_controller.getFramesLeft();
-    uint32_t framesComputedTotal { 0 };
-    const uint16_t offset = currentNoteOffset;
+    uint32_t currentPos = currentNoteOffset;
 
-    while (framesComputedTotal < frameCount && !ADSR_controller.isDone())
+    while (currentPos < frameCount && !ADSR_controller.isDone())
     {
         if (framesLeftInPhase == 0)
         {
-            ADSR_controller.nextPhase();
+            ADSR_controller.nextPhase(envelope_params);
             framesLeftInPhase = ADSR_controller.getFramesLeft();
             continue;
         }
         // printf("Frames left: %u (voice ID: %u)\n", framesLeftInPhase, voiceID);
-        uint32_t framesToCompute = std::min(frameCount-framesComputedTotal, framesLeftInPhase);
-        computeSection(pOut + offset + framesComputedTotal, framesToCompute - offset);
+        uint32_t framesToCompute = std::min(frameCount-currentPos, framesLeftInPhase);
+        computeSection(pOut + currentPos*CHANNEL_COUNT, framesToCompute, envelope_params);
 
         framesLeftInPhase -= framesToCompute;
-        framesComputedTotal += framesToCompute;
+        currentPos += framesToCompute;
     }
     // printf("Frames left: %u\n", framesLeftInPhase);
-    currentNoteOffset = 0u;
+    currentNoteOffset = 0;
     ADSR_controller.setFramesLeft(framesLeftInPhase);
 }
 
@@ -161,15 +158,29 @@ void VoiceManager::getActiveVoices(std::array<u8, MAX_VOICES_>& out_arr) const n
 Synth::Synth(Wavetype wavetype, uint16_t attack_ms, uint16_t decay_ms, double sustain_, uint16_t release_ms)
     : instructions(127)
 {
-    Voice SynthVoice(wavetype, attack_ms, decay_ms, sustain_, release_ms);
+    uint32_t attackFrames = attack_ms * MS_TO_FRAMES_CONV,
+        decayFrames = decay_ms * MS_TO_FRAMES_CONV,
+        releaseFrames = release_ms * MS_TO_FRAMES_CONV;
+    envelope_params = {
+        .attackCoef = exp2(1.0 / attackFrames),
+        .decayCoef = pow((1.0+sustain_) / 2.0, 1.0 / decayFrames),
+        .releaseCoef = pow(1.0 / (1.0+sustain_), 1.0 / releaseFrames),
+        .attackFrames = attackFrames,
+        .decayFrames = decayFrames,
+        .releaseFrames = releaseFrames
+    };
+    
+    Voice SynthVoice(wavetype);
     std::fill(voices.begin(), voices.end(), SynthVoice);
+    /*
     for (uint8_t i{}; i < MAX_VOICES_; ++i) 
         voices[i].voiceID = i;
+    */
 }
 
 void Synth::showInfo() const noexcept
 {
-    voices[0].showInfo();
+    // voices[0].showInfo();
     /*
     int voicesPlaying = this->activeVoices.size();
     int voicesFree = this->freeVoices.size();
@@ -190,13 +201,11 @@ void Synth::computeFrames(float* pOut, uint32_t frameCount)
         instructions.pop();
         
         uint8_t vIndex = voice_manager.findFreeVoice();
-        voices[vIndex].setNote(instruction);
-        voices[vIndex].updateEnvelopeControllerState(instruction.frameCount);
-        voices[vIndex].setOffset(instruction.sampleOffset);
-        uint8_t& midiNum = instruction.midiNumber;
-        midiState.keystates[midiNum].isKeyDown = true;
-        midiState.keystates[midiNum].velocity = instruction.velocity;
-        midiState.lastHeldKey = midiNum;
+        voices[vIndex].setNote(instruction, envelope_params);
+
+        midiState.keystates[instruction.midiNumber].isKeyDown = true;
+        midiState.keystates[instruction.midiNumber].velocity = instruction.velocity;
+        midiState.lastHeldKey = instruction.midiNumber;
     }
     
     std::array<uint8_t, MAX_VOICES_> activeVoices {};
@@ -208,6 +217,6 @@ void Synth::computeFrames(float* pOut, uint32_t frameCount)
     {
         uint8_t iVoice = activeVoices[i];
         assert(!voices[iVoice].isFree());
-        voices[iVoice].computeFrames(pOut, frameCount);
+        voices[iVoice].computeFrames(pOut, frameCount, envelope_params);
     }
 }

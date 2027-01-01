@@ -6,6 +6,8 @@ namespace
 {
     using namespace Constants;
 
+    constexpr double triangle_const { 2.0 / Pi };
+
     double tSine(double n)
     {
         const double n_sq = n*n;
@@ -13,25 +15,47 @@ namespace
     }
 }
 
-inline double fastSine(double n)
+namespace trigFunc
 {
-    double output {1.0};
-    if (n > Constants::Pi)
+    using namespace Constants;
+    inline double fastSine(double n)
     {
-        n -= Constants::Pi;
-        output *= -1.0;
+        double output { 1.0 };
+        if (n > Pi)
+        {
+            n -= Pi;
+            output = -1.0;
+        }
+        output *= (n < halfPi) ? tSine(n) : -tSine(n - Pi);
+    
+        return output;
     }
-    output *= n < Constants::halfPi ? tSine(n) : -tSine(n - Constants::Pi);
-
-    return output;
+    
+    inline double fastTriangle(double n)
+    {
+        double output { triangle_const };
+        if (n > Pi)
+        {
+            n -= Pi;
+            output = -output;
+        }
+        output *= (n < halfPi) ? n : Pi - n;
+    
+        return output;
+    }
 }
+
+struct ADSR_params
+{
+    double attackCoef, decayCoef, releaseCoef;
+    uint32_t attackFrames, decayFrames, releaseFrames;
+};
 
 enum Wavetype
 {
     WAVETYPE_SINE,
     WAVETYPE_TRIANGLE
 };
-
 
 enum class NOTE_ADSR_CASE
 {

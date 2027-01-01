@@ -22,6 +22,8 @@ namespace Constants
     inline constexpr double TUNING_FREQ { 440.0 };
     inline constexpr double Pi { 3.1415926535898 };
     inline constexpr double twoPi { 6.2831853071796 };
+    inline constexpr double halfPi { 1.57079632679 };
+    // inline constexpr double threeHalvesPi { 4.71238898038 };
     inline constexpr double MS_TO_FRAMES_CONV { SAMPLE_RATE / 1000.0 };
     inline constexpr double NORMALISING_FACTOR { 1.0 / MAX_VOICES };
 
@@ -29,7 +31,8 @@ namespace Constants
     TIME_UNIT is the number of frames in a certain note value, determined by the constant at the end.
     E.g. 1 = quarter note, 2 = eighth note, 4 = sixteenth note, and so on.
     */
-    inline constexpr uint16_t TIME_UNIT = SAMPLE_RATE / static_cast<uint16_t>(TEMPO * 4);
+    inline constexpr uint32_t TIME_UNIT { (60u * SAMPLE_RATE) / (TEMPO * 2u) };
+    inline constexpr double PLAYHEAD_POS_TO_XPOS {static_cast<double>(WINDOW_WIDTH) / (TIME_UNIT * SCALED_WIDTH)};
 
     constexpr double MIDI_NOTE[128] = {
         TUNING_FREQ * 0.018581361171917516,
@@ -165,5 +168,5 @@ namespace Constants
 
 namespace CanvasData
 {
-    inline uint8_t binaryImage[Constants::SCALED_HEIGHT*Constants::SCALED_WIDTH] {};
+    // inline uint8_t binaryImage[Constants::SCALED_HEIGHT*Constants::SCALED_WIDTH] {};
 }
